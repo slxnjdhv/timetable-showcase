@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clash-free timetables and exam schedules</title>
+<meta name="description" content="How a college's Excel files become clash-free class timetables and exam schedules: a walkthrough on a made-up sample college.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1d3fbf">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Clash-free timetables and exam schedules">
+<meta property="og:description" content="How a college's Excel files become clash-free class timetables and exam schedules: a walkthrough on a made-up sample college.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d3fbf'/%3E%3Cpath d='M7 8h5v7H7zM20 8h5v7h-5zM13.500 17h5v7h-5z' fill='%23ffd23f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f172a);--bg2:light-dark(#f2f5fa,#1b2640);--bg3:light-dark(#e6ecf5,#24314f);--line:light-dark(#dde3ee,#2c3a5c);
+--ink:light-dark(#14213d,#e8edf7);--mute:light-dark(#566079,#a8b3cc);
+--pri:light-dark(#1d4ed8,#7ea2ff);--band:#1d3fbf;--warn:light-dark(#b45309,#fbbf24);
+--cs:#2563eb;--ec:#0d9488;--me:#f59e0b;--ma:#dc2626}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5.4vw,54px);font-weight:800}
+h2{font-size:clamp(26px,3.4vw,36px);font-weight:800;margin-bottom:10px}
+h3{font-size:20px;margin:26px 0 10px}
+p{margin:0 0 12px}
+a{color:var(--pri)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
+.hero{background:var(--band);color:#fff;padding:52px 0 0}
+.hero .lead{color:#dce5ff}
+.hero .note{color:#b9c8ff}
+.hero .figs{border-top-color:rgba(255,255,255,.25);margin-top:34px}
+.hero .fig{border-bottom:0;padding-bottom:30px}
+.hero .fig b{color:#ffd23f}
+.hero .fig span{color:#dce5ff}
+.flowpic{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:30px}
+.flowpic div{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:14px;font-size:15px;color:#dce5ff}
+.flowpic b{display:block;color:#fff;font:800 18px "Red Hat Display",sans-serif;margin-bottom:4px}
+.flowpic div:nth-child(3){background:#ffd23f;border-color:#ffd23f;color:#14213d}.flowpic div:nth-child(3) b{color:#14213d}
+@media(max-width:760px){.flowpic{grid-template-columns:1fr 1fr}}
+.lead{font-size:18px;color:var(--mute);max-width:66ch}
+.note{font-size:13px;color:var(--mute)}
+.pick{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:20px 0 14px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs button{font:inherit;font-weight:700;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--pri);color:var(--bg);border-color:var(--pri)}
+select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px;min-width:240px}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--me);outline-offset:2px}
+.scroll{overflow-x:auto}
+.ttbox{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px}
+.grid{display:grid;grid-template-columns:64px repeat(6,minmax(96px,1fr));grid-auto-rows:minmax(64px,auto);gap:4px;min-width:700px}
+.hd{font:700 14px "Red Hat Display",sans-serif;color:var(--mute);align-self:end;padding:0 4px 4px}
+.tm{font-size:13px;color:var(--mute);padding:6px 4px 0}
+.cell{background:var(--bg);border-radius:6px}
+.off{background:repeating-linear-gradient(135deg,transparent 0 6px,var(--bg3) 6px 12px);border-radius:6px}
+.blk{font-size:13px;line-height:1.3;display:flex;flex-direction:column;gap:3px;z-index:1}
+.it{flex:1;border-radius:6px;padding:6px 8px;box-shadow:0 1px 2px rgba(20,33,61,.12)}
+.blk b{font:800 14px "Red Hat Display",sans-serif}
+.key{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0 0;font-size:14px;color:var(--mute)}
+.key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin:24px 0 0;border-top:1px solid var(--line)}
+.fig{padding:20px 18px 20px 0;border-bottom:1px solid var(--line)}
+.fig b{display:block;font:800 clamp(30px,3.8vw,44px)/1 "Red Hat Display",sans-serif;color:var(--pri)}
+.fig span{display:block;margin-top:8px;color:var(--mute);font-size:15px}
+section{padding:64px 0 0}
+.stepno{color:var(--pri);font-weight:700;margin:0 0 6px}
+.snav{display:flex;gap:6px;padding:10px 0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line)}
+.snav a{flex:none;color:var(--ink);text-decoration:none;background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:10px 14px;font-size:15px;min-height:44px}
+.snav a:hover{border-color:var(--pri);color:var(--pri)}
+@media(min-width:900px){.snav{position:sticky;top:0}}
+table{border-collapse:collapse;width:100%;margin-top:14px;font-size:15px}
+th{text-align:start;color:var(--mute);font-weight:700;padding:10px 12px 10px 0;border-bottom:2px solid var(--line);font-size:14px}
+td{padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:end;font-variant-numeric:tabular-nums}
+td code{font-size:13px;color:var(--pri);overflow-wrap:anywhere}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:16px}
+.panel{background:var(--bg2);border-radius:10px;padding:20px}
+.panel h3{margin:0 0 10px}
+.panel ul{margin:0;padding-left:20px}.panel li{margin:6px 0}
+.panel.rule{border-top:5px solid var(--pri)}.panel.pref{border-top:5px solid var(--ec)}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:16px;padding:0;list-style:none}
+.flow li{background:var(--bg2);border-radius:10px;padding:16px;font-size:15px;color:var(--mute);border-top:5px solid var(--pri)}
+.flow b{display:block;color:var(--ink);font:800 18px "Red Hat Display",sans-serif;margin-bottom:6px}
+.flow li:nth-child(even){border-top-color:var(--ec)}
+.views{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:16px}
+.views button{font:inherit;text-align:start;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:16px;cursor:pointer;min-height:44px}
+.views button:hover{border-color:var(--pri)}
+.views b{display:block;font:800 19px "Red Hat Display",sans-serif;margin-bottom:4px}
+.views span{color:var(--mute);font-size:15px}
+.cases{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:16px}
+.case{background:var(--bg2);border-radius:10px;padding:18px;border-top:5px solid var(--c)}
+.case .tag{font:800 15px "Red Hat Display",sans-serif;color:var(--c)}
+.case p{margin:8px 0 0;font-size:15px}
+.case .what{color:var(--mute)}
+.bars{display:grid;gap:6px;margin-top:14px}
+.br{display:grid;grid-template-columns:minmax(90px,170px) minmax(0,1fr) 64px;gap:10px;align-items:center;font-size:14px}
+.br .t{height:22px;background:var(--bg);border-radius:4px;overflow:hidden}
+.br .t div{height:100%;background:var(--c,var(--ec))}
+.br .v{text-align:end;font-variant-numeric:tabular-nums}
+.bar{display:flex;height:44px;border-radius:8px;overflow:hidden;margin:18px 0 10px}
+.bar div{height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:15px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;background:var(--c)}
+.low{color:var(--warn);font-weight:700}
+.more{font:inherit;font-weight:700;color:var(--pri);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 14px;min-height:44px;margin-top:12px;cursor:pointer}
+.ex{display:grid;grid-template-columns:120px minmax(0,1fr) minmax(0,1fr);gap:4px;min-width:640px;margin-top:16px}
+.ex .d{padding:8px 4px;font-size:14px;color:var(--mute)}
+.ex .d b{display:block;color:var(--ink);font-size:15px}
+.ex .s{background:var(--bg2);border-radius:6px;padding:8px;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start}
+.chip{border-radius:5px;padding:4px 8px;font-size:13px;line-height:1.25}
+.chip b{font-weight:700}
+.cs{background:var(--cs);color:#fff}.ec{background:var(--ec);color:#fff}.me{background:var(--me);color:#1f2937}.ma{background:var(--ma);color:#fff}
+.mv{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:16px}
+.mv div{background:var(--bg2);padding:16px;border-radius:10px}
+.mv div:last-child{border-left:5px solid var(--ec)}
+.mv b{display:block;font:800 20px "Red Hat Display",sans-serif}
+.out{columns:2 300px;column-gap:40px;padding:0;margin:20px 0 0;list-style:none}
+.out li{break-inside:avoid;padding:10px 0;border-bottom:1px solid var(--line)}
+.out b{display:block}
+.plan{list-style:none;padding:0;margin:18px 0 14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.plan li{background:var(--bg2);border-radius:10px;padding:16px;color:var(--mute);font-size:15px}
+.plan b{display:block;color:var(--pri);font:800 20px "Red Hat Display",sans-serif;margin-bottom:6px}
+.pilotband{background:var(--band);color:#fff;margin-top:64px;padding:48px 0}
+.pilotband .stepno{color:#ffd23f}.pilotband .lead,.pilotband .note{color:#dce5ff}
+.pilotband .plan li{background:rgba(255,255,255,.12);color:#dce5ff}.pilotband .plan b{color:#fff}
+.prog{position:fixed;top:0;left:0;height:4px;width:100%;background:#ffd23f;transform-origin:0 50%;transform:scaleX(0);z-index:20}
+.snav a[aria-current=true]{background:var(--pri);color:var(--bg);border-color:var(--pri)}
+.anim .rv{opacity:0;transform:translateY(26px);transition:opacity .7s ease var(--dl,0s),transform .7s cubic-bezier(.2,.7,.2,1) var(--dl,0s)}
+.anim .rv.in{opacity:1;transform:none}
+.anim .bar:not(.in) div,.anim .bars:not(.in) .t div{width:0!important}
+.bar div,.br .t div{transition:width 1.2s cubic-bezier(.2,.7,.2,1) .2s}
+.anim .flowpic div{animation:hl 10s infinite;animation-delay:calc(var(--i)*2s)}
+.anim .flowpic div:nth-child(3){background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.22);color:#dce5ff}
+.anim .flowpic div:nth-child(3) b{color:#fff}
+@keyframes hl{0%,18%{background:#ffd23f;border-color:#ffd23f;color:#14213d;transform:translateY(-4px)}22%,100%{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.22);color:#dce5ff;transform:none}}
+.anim .flowpic div b{animation:hlb 10s infinite;animation-delay:calc(var(--i)*2s)}
+@keyframes hlb{0%,18%{color:#14213d}22%,100%{color:#fff}}
+.pop{animation:pop .45s cubic-bezier(.2,.9,.3,1.3) both;animation-delay:var(--pd,0s)}
+@keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.pop{animation:none}}
+@media print{.anim .rv{opacity:1;transform:none}.prog{display:none}.snav{position:static}}
+footer{padding:28px 0 40px;color:var(--mute);font-size:15px}
+footer b{color:var(--ink)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="prog" id="prog" aria-hidden="true"></div>
+<header class="hero">
+  <div class="wrap">
+    <h1>Clash-free timetables and exam schedules, from your Excel files</h1>
+    <p class="lead" style="margin-top:14px">A walkthrough of the system on a sample college of 12 divisions, 36 lab batches, 45 faculty and 22 rooms: what goes in, how it works, and every output, from class-wise timetables to cancellations, analytics and exams.</p>
+    <p class="note">All names and data are a made-up sample college ("Dummy Institute of Technology"), generated and checked by the system's own test run on 24 November 2026.</p>
+    <div class="flowpic" aria-label="How it works, in five steps">
+      <div style="--i:0"><b>Excel files</b>Rooms, faculty, classes, subjects</div>
+      <div style="--i:1"><b>Rules checked</b>Availability, labs, lunch, limits</div>
+      <div style="--i:2"><b>Timetable</b>Generated in seconds</div>
+      <div style="--i:3"><b>Every view</b>Class, faculty, room, exams</div>
+      <div style="--i:4"><b>Through the term</b>Changes, cancellations, analytics</div>
+    </div>
+    <div class="figs">
+      <div class="fig"><b>10.5 s</b><span>to place all 261 weekly sessions</span></div>
+      <div class="fig"><b>0</b><span>clashes of teacher, room, division or batch</span></div>
+      <div class="fig"><b>43 in 19</b><span>exams in sessions, no student with two on one day</span></div>
+      <div class="fig"><b>1 of 261</b><span>sessions moved after a teacher became unavailable</span></div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <nav class="snav scroll" aria-label="Steps" style="margin-top:0">
+    <a href="#input">1. Input</a><a href="#process">2. How it works</a><a href="#output">3. Output</a><a href="#calendar">4. Semester calendar</a><a href="#electives">5. Electives</a><a href="#change">6. Changes</a><a href="#whatif">7. What if?</a><a href="#cancel">8. Cancelled lectures</a><a href="#teachers">9. Teachers' link</a><a href="#bookings">10. Room bookings</a><a href="#analytics">11. Analytics</a><a href="#exams">12. Exams</a><a href="#share">13. Sharing</a><a href="#nextterm">14. Next semester</a><a href="#pilot">15. The pilot</a>
+  </nav>
+
+  <section id="input">
+    <p class="stepno">Step 1 of 15 · Input</p>
+    <h2>What the college provides</h2>
+    <p class="lead">One Excel workbook with a tab for each kind of data, or the college's own existing timetable workbooks uploaded as they are. These are the rows the sample college used.</p>
+    <table class="stack">
+      <thead><tr><th>Data</th><th>What it holds</th><th>Example row from the sample</th><th class="n">Rows</th></tr></thead>
+      <tbody id="inputs"></tbody>
+    </table>
+    <div class="figs">
+      <div class="fig"><b>1 436</b><span>rows imported in 1 second, in one step</span></div>
+      <div class="fig"><b>Optional</b><span>departments, schools, programs and shifts, for department and program views</span></div>
+    </div>
+  </section>
+
+  <section id="process">
+    <p class="stepno">Step 2 of 15 · How it works</p>
+    <h2>From data to timetable in five stages</h2>
+    <ol class="flow">
+      <li><b>1. Check the data</b>Missing teachers, rooms too small, impossible lunch windows are reported in plain words before anything runs.</li>
+      <li><b>2. List the options</b>Every possible start period and room for every class, keeping only rooms with enough seats and the right facilities.</li>
+      <li><b>3. Place every class</b>A constraint solver (Google OR-Tools) finds a timetable that breaks none of the rules.</li>
+      <li><b>4. Improve it</b>It then reduces idle gaps and unwanted slots: here the score fell from 6 259 to 204.</li>
+      <li><b>5. Check it again</b>Every rule is re-checked independently on the result: 0 problems in 261 sessions.</li>
+    </ol>
+    <div class="two">
+      <div class="panel rule">
+        <h3>Rules it never breaks</h3>
+        <ul>
+          <li>No teacher, room, division or batch booked twice at once</li>
+          <li>Each class gets its periods every week</li>
+          <li>Labs in consecutive periods, in a lab with enough seats</li>
+          <li>A free lunch period for every class, every day</li>
+          <li>Teachers' unavailable times and weekly and daily limits</li>
+          <li>A division's class never clashes with its own batches</li>
+          <li>At most one lecture of a subject per day for a class</li>
+        </ul>
+      </div>
+      <div class="panel pref">
+        <h3>Preferences it improves</h3>
+        <ul>
+          <li>Fewer idle gaps for students and teachers</li>
+          <li>Avoid times marked "prefer not", such as Friday evenings</li>
+          <li>Use each class's preferred rooms</li>
+          <li>Keep sibling batches busy at the same time</li>
+          <li>As few elective clashes for students as possible</li>
+        </ul>
+      </div>
+    </div>
+    <div class="figs">
+      <div class="fig"><b>10.5 s</b><span>to place all 261 weekly sessions of the sample college</span></div>
+      <div class="fig"><b>~2 min</b><span>for a real university of 611 classes and 984 weekly sessions, 0 clashes</span></div>
+    </div>
+  </section>
+
+  <section id="output">
+    <p class="stepno">Step 3 of 15 · Output</p>
+    <h2>Every view of the same timetable</h2>
+    <p class="lead">One timetable, seen from each side. Choose class-wise, faculty-wise or room-wise, then pick any division, teacher or room.</p>
+    <div class="pick">
+      <div class="tabs" role="group" aria-label="Kind of timetable">
+        <button type="button" data-k="d" aria-pressed="true">Class-wise</button>
+        <button type="button" data-k="f" aria-pressed="false">Faculty-wise</button>
+        <button type="button" data-k="r" aria-pressed="false">Room-wise</button>
+      </div>
+      <label for="view" class="note">Showing</label>
+      <select id="view"></select>
+      <button type="button" class="more" id="gen" style="margin:0">▶ Watch it generate</button>
+      <span class="note" id="genst" role="status"></span>
+    </div>
+    <div class="ttbox" id="tt"><div class="scroll"><div class="grid" id="grid"></div></div><div class="key" id="key"></div></div>
+
+    <ul class="out">
+      <li><b>Also as separate views</b>Batch, department, school, program and year, subject, and the master timetable.</li>
+      <li><b>Printed timetables</b>Excel and PDF for every view, with the college header, a subject key and signature lines; in the college's own layout if it imported its own files.</li>
+      <li><b>Lecture plan</b>Every dated lecture of the term, after holidays and make-up days.</li>
+      <li><b>Phone calendars</b>Each teacher's and class's lectures as a calendar that updates itself.</li>
+    </ul>
+  </section>
+
+  <section id="calendar">
+    <p class="stepno">Step 4 of 15 · Semester calendar</p>
+    <h2>The weekly timetable becomes a dated lecture plan</h2>
+    <p class="lead">Enter the term's start and end, the holidays and the make-up days once. Every lecture of the semester then gets its date, without changing the timetable.</p>
+    <ol class="flow">
+      <li><b>Term dates</b>Start and end of the semester for each timetable.</li>
+      <li><b>Holidays and events</b>Whole day or part of a day, for everyone or only some divisions.</li>
+      <li><b>Make-up days</b>A Saturday that follows, say, Monday's timetable.</li>
+      <li><b>Saturdays off</b>For example the 2nd and 4th Saturday of each month.</li>
+      <li><b>Dated plan</b>Lecture plan in Excel and each teacher's calendar, date by date.</li>
+    </ol>
+    <div class="figs">
+      <div class="fig"><b>86</b><span>teaching days in the sample term</span></div>
+      <div class="fig"><b>7</b><span>holidays and events taken out automatically</span></div>
+      <div class="fig"><b>3 882</b><span>lectures with a date, room and teacher</span></div>
+    </div>
+  </section>
+
+  <section id="electives">
+    <p class="stepno">Step 5 of 15 · Electives</p>
+    <h2>Students choose electives on their phone, and clashes are kept to a minimum</h2>
+    <p class="lead">Each student ranks the electives offered on their own link. Seats are filled fairly, then the timetable keeps electives away from students' other classes as far as possible.</p>
+    <ol class="flow">
+      <li><b>Open a round</b>Electives on offer, how many each student takes, closing date.</li>
+      <li><b>Students rank</b>On their phone, no login; they can change until it closes.</li>
+      <li><b>Fair allocation</b>Students take turns in a random order that reverses each round; seat limits respected.</li>
+      <li><b>Check, then enrol</b>The coordinator sees the result before enrolling anyone.</li>
+      <li><b>Fewest clashes</b>Shared students weigh heavily when placing electives.</li>
+    </ol>
+    <div class="figs">
+      <div class="fig"><b>720</b><span>students and 360 elective enrolments in the sample</span></div>
+      <div class="fig"><b>2 781 → 126</b><span>student clash periods, on a test college of 1 500 students and 1 026 elective pairs</span></div>
+    </div>
+  </section>
+
+  <section id="change">
+    <p class="stepno">Step 6 of 15 · Changes</p>
+    <h2>A change mid-semester moves one class, not the timetable</h2>
+    <p class="lead">A teacher became unavailable on Monday at 09:00. The system re-planned in 3.6 seconds and kept everything else in place: one session of 261 moved. A coordinator can also drag a class to a new slot; only slots that break no rule are offered.</p>
+    <div class="mv">
+      <div><span class="note">Class</span><b>CS204 Computer Networks, division CS2-B</b></div>
+      <div><span class="note">Before</span><b>Monday 09:00</b></div>
+      <div><span class="note">After</span><b>Monday 14:00, room LH01</b></div>
+    </div>
+  </section>
+
+  <section id="whatif">
+    <p class="stepno">Step 7 of 15 · What if?</p>
+    <h2>Try a change before making it</h2>
+    <p class="lead">Ask "what if" on a copy: the real timetable and data stay untouched. The answer shows which classes would move, side by side with the current timetable.</p>
+    <div class="two">
+      <div class="panel rule"><h3>Questions you can ask</h3><ul>
+        <li>What if room LH03 closes for repairs?</li>
+        <li>What if a teacher is away, or replaced by another?</li>
+        <li>What if the last period on Friday is dropped?</li>
+        <li>What if we add a room, or a new division next year?</li>
+      </ul></div>
+      <div class="panel pref"><h3>What you get back</h3><ul>
+        <li>A complete new timetable, or the reason it cannot be done</li>
+        <li>The list of classes that would move, and to where</li>
+        <li>Any view of it: class, faculty or room</li>
+        <li>One click to turn it into a draft, if you like it</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section id="cancel">
+    <p class="stepno">Step 8 of 15 · Cancelled lectures</p>
+    <h2>When a lecture is cancelled, it is recovered, not lost</h2>
+    <p class="lead">The timetable stays as it is. Each day's lectures are marked in the lecture log, by the coordinator or by teachers from their own link.</p>
+    <ol class="flow">
+      <li><b>1. Marked not held</b>With a reason: leave, meeting, power outage, exam duty.</li>
+      <li><b>2. Options offered</b>Free substitutes, ranked: teaches this subject, then teaches these students, then anyone free. Or make-up slots that clash with no one.</li>
+      <li><b>3. Coordinator chooses</b>A substitute, a make-up date, or cancelled for good.</li>
+      <li><b>4. Everyone sees it</b>Students' and teachers' links and phone calendars update; email if switched on.</li>
+      <li><b>5. It is counted</b>Delivered, cancelled and hours short update in the analytics.</li>
+    </ol>
+    <h3>Three cases from the sample term</h3>
+    <div class="cases">
+      <div class="case" style="--c:var(--ec)"><span class="tag">Substituted</span><p><b>Tue 21 Jul, 11:00–12:55 · CS251 Data Structures Lab, batch CS2-B2, CS-LAB1</b></p><p class="what">Dr. Kabir Khan was unavailable. Dr. Aditi Rao, free at that time, took the lab, so it counts as delivered.</p></div>
+      <div class="case" style="--c:var(--me)"><span class="tag">Moved to a make-up day</span><p><b>Fri 21 Aug, 14:00 · CS204 Computer Networks, division CS2-B</b></p><p class="what">Not held on the day. Rescheduled to the make-up day on Sat 3 Oct, at a time free for the teacher, the students and a room.</p></div>
+      <div class="case" style="--c:var(--ma)"><span class="tag">Cancelled</span><p><b>Tue 21 Jul · CS202 Database Systems, division CS2-A</b></p><p class="what">Cancelled for a department meeting. It stays on the "cancelled without a make-up" list until one is planned, and counts against the subject's hours.</p></div>
+    </div>
+    <div class="figs">
+      <div class="fig"><b>61</b><span>lectures covered by a substitute in the sample term</span></div>
+      <div class="fig"><b>33</b><span>moved to a make-up slot from the suggestions</span></div>
+      <div class="fig"><b>0</b><span>clashes created on any day by these changes</span></div>
+    </div>
+  </section>
+
+  <section id="teachers">
+    <p class="stepno">Step 9 of 15 · Teachers' link</p>
+    <h2>Teachers keep their own record, from their phone</h2>
+    <p class="lead">Every teacher's private link shows their week and their department's. From it they can:</p>
+    <ol class="flow">
+      <li><b>Mark lectures</b>Held, with the topic and head count, or not held, with a reason; for today and the past 7 days.</li>
+      <li><b>Ask for leave</b>Dates and reason; the coordinator sees which lectures it affects before approving.</li>
+      <li><b>Change availability</b>The week they would like; approved changes apply to the next timetable.</li>
+      <li><b>See covers</b>Lectures they are substituting for appear in their week and calendar.</li>
+    </ol>
+    <p class="note" style="margin-top:12px">The coordinator always has the last word: a teacher cannot undo a cancellation or a move the coordinator recorded.</p>
+  </section>
+
+  <section id="bookings">
+    <p class="stepno">Step 10 of 15 · Room bookings</p>
+    <h2>Seminars, guest lectures and meetings, without double-booking</h2>
+    <p class="lead">Book a room once or every week. The booking is checked against that day's lectures, exams and other bookings, and a free-room finder lists what is available. Booked rooms are then avoided by make-up suggestions and exam seating, and the booking appears on the room's door sign link.</p>
+  </section>
+
+  <section id="analytics">
+    <p class="stepno">Step 11 of 15 · Analytics</p>
+    <h2>Every lecture accounted for, ready for NAAC and NBA</h2>
+    <p class="lead">From the timetable and the lecture log, as of 3 October in the sample term: 91.1% of lectures due so far were delivered. Unmarked lectures are shown separately, never counted as lost.</p>
+    <div class="bar" id="bar" role="img"></div>
+    <div class="legend" id="legend"></div>
+
+    <h3>By subject: lowest delivery first</h3>
+    <div class="scroll"><table class="stack"><thead><tr><th>Subject</th><th class="n">Planned (term)</th><th class="n">Due so far</th><th class="n">Delivered</th><th class="n">Cancelled</th><th class="n">Not marked</th><th class="n">Delivery</th></tr></thead><tbody id="subj"></tbody></table></div>
+    <button type="button" class="more" id="more">Show all subjects</button>
+
+    <div class="two">
+      <div class="panel"><h3>Why lectures were cancelled</h3><div class="bars" id="reasons"></div></div>
+      <div class="panel"><h3>Room use per week</h3><div class="bars" id="rooms"></div></div>
+    </div>
+    <p class="note" style="margin-top:12px">Also per teacher (load, cancellations, substitutions given and received, leave) and per division and batch. The NAAC / NBA Excel workbook contains every table with definitions.</p>
+  </section>
+
+  <section id="exams">
+    <p class="stepno">Step 12 of 15 · Exams</p>
+    <h2>The end-semester exam schedule, with seating and invigilation</h2>
+    <p class="lead">43 papers placed in 19 sessions in under 15 seconds. Students who share papers never sit them in the same session, and nobody has two exams on the same day. Halls are filled to the chosen seating, and 261 invigilation duties were spread at 5 or 6 per teacher. The exam cell can also fix any paper to a chosen session or keep it out of some, and the rest is planned around them.</p>
+    <div class="scroll"><div class="ex" id="ex"></div></div>
+    <div class="key" id="exkey"></div>
+  </section>
+
+  <section id="share">
+    <p class="stepno">Step 13 of 15 · Sharing</p>
+    <h2>Publish, and everyone has their own timetable</h2>
+    <p class="lead">On publishing, every teacher, division, batch and room gets a private link that opens on any phone with no login, in English, Hindi or Marathi, and adds to the phone's calendar. Changes from the lecture log appear there the same day.</p>
+    <div class="figs">
+      <div class="fig"><b>115</b><span>personal links created on publishing</span></div>
+      <div class="fig"><b>22</b><span>room door signs with a QR code to the live timetable</span></div>
+      <div class="fig"><b>3</b><span>languages: English, Hindi, Marathi</span></div>
+    </div>
+  </section>
+
+  <section id="nextterm">
+    <p class="stepno">Step 14 of 15 · Next semester</p>
+    <h2>Next semester in one step, with every version kept</h2>
+    <ol class="flow">
+      <li><b>Preview</b>"Only show what would change" lists everything before anything happens.</li>
+      <li><b>Archive</b>This semester's timetables are archived with their lecture logs, for audits.</li>
+      <li><b>Move up a year</b>Divisions renamed for the next year; leaving ones marked; subjects not taught paused, never deleted.</li>
+      <li><b>Generate again</b>Same data, new timetable, in seconds.</li>
+    </ol>
+    <p class="note" style="margin-top:12px">Every published timetable is kept as a numbered version; any two can be compared to see which classes moved or changed teacher.</p>
+  </section>
+
+
+</div>
+
+<div class="pilotband">
+<div class="wrap">
+  <section id="pilot" style="padding:0">
+    <p class="stepno">Step 15 of 15 · The pilot</p>
+    <h2>One academic year, free of charge</h2>
+    <p class="lead">Both semesters' class timetables and examinations, starting with one school.</p>
+    <ol class="plan">
+      <li><b>Demonstration</b>30 minutes, on the University's own timetable if it can be shared.</li>
+      <li><b>Setup</b>One working session with the timetable and examination coordinators.</li>
+      <li><b>Through the year</b>The coordinators run it themselves, with regular reviews and prompt fixes.</li>
+      <li><b>At the end</b>The University keeps all its timetables and data in Excel, whatever it decides.</li>
+    </ol>
+    <p class="note">Access is by invitation only. A data processing agreement under the Digital Personal Data Protection Act, 2023 is signed before any data is shared, and all data is deleted on request.</p>
+  </section>
+</div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p><b>Dr. Sulaxan Jadhav</b> · <a href="mailto:slxnjdhv@gmail.com">slxnjdhv@gmail.com</a></p>
+    <p class="note">Sample data only. No real person, institution or student appears on this page.</p>
+  </div>
+</footer>
+
+<script>
+{
+const M=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+const S=[["Mon","09:00","09:55","CS204","Computer Networks","Dr. Aditi Rao","LH08","CS2-B"],["Mon","09:00","10:55","EC151","Electronics Lab","Dr. Isha Patil","EC-LAB3","EC1-B3"],["Mon","09:00","10:55","EC152","Circuits Lab","Dr. Kabir Reddy","EC-LAB1","EC1-B1"],["Mon","09:00","10:55","EC152","Circuits Lab","Dr. Yash Singh","EC-LAB2","EC1-B2"],["Mon","09:00","09:55","EC204","Microprocessors","Dr. Ananya Pillai","LH10","EC2-A"],["Mon","10:00","10:55","CS205","Theory of Computation","Dr. Arjun Mehta","SH2","CS2-A"],["Mon","10:00","10:55","CS205","Theory of Computation","Dr. Kavya Gupta","SH3","CS2-B"],["Mon","10:00","10:55","EC203","Digital Communication","Dr. Kavya Joshi","LH10","EC2-B"],["Mon","10:00","10:55","EC205","Electromagnetics","Dr. Saanvi Deshmukh","LH08","EC2-A"],["Mon","10:00","10:55","MA101","Engineering Mathematics I","Dr. Rahul Deshmukh","LH04","CS1-A"],["Mon","10:00","10:55","MA101","Engineering Mathematics I","Dr. Saanvi Sharma","LH01","EC1-A"],["Mon","10:00","10:55","ME103","Materials Science","Dr. Siddharth Mehta","LH06","ME1-B"],["Mon","11:00","11:55","CS104","Engineering Graphics","Dr. Saanvi Gupta","SH2","CS1-A"],["Mon","11:00","12:55","CS251","Data Structures Lab","Dr. Rahul Nair","CS-LAB2","CS2-A3"],["Mon","11:00","12:55","CS252","Database Lab","Dr. Sneha Menon","CS-LAB3","CS2-A1"],["Mon","11:00","11:55","EC102","Circuit Theory","Dr. Saanvi Deshmukh","LH08","EC1-B"],["Mon","11:00","11:55","EC103","Electronic Devices","Dr. Rohan Singh","LH03","EC1-A"],["Mon","11:00","12:55","EC251","Analog Lab","Dr. Aarav Chavan","EC-LAB2","EC2-B2"],["Mon","11:00","12:55","EC252","Microprocessor Lab","Dr. Yash Singh","EC-LAB3","EC2-A3"],["Mon","11:00","12:55","EC252","Microprocessor Lab","Dr. Isha Patil","EC-LAB1","EC2-B1"],["Mon","11:00","11:55","MA101","Engineering Mathematics I","Dr. Arjun Kulkarni","LH02","ME1-B"],["Mon","11:00","12:55","ME252","Manufacturing Lab","Dr. Ananya Deshmukh","ME-LAB3","ME2-B1"],["Mon","12:00","12:55","CS101","Programming in C","Dr. Riya Reddy","LH05","CS1-A"],["Mon","12:00","12:55","CS203","Operating Systems","Dr. Kabir Nair","LH01","CS2-B"],["Mon","12:00","12:55","EC101","Basic Electronics","Dr. Ananya Pillai","LH10","EC1-B"],["Mon","12:00","12:55","MA101","Engineering Mathematics I","Dr. Arjun Kulkarni","LH08","CS1-B"],["Mon","12:00","12:55","ME201","Fluid Mechanics","Dr. Diya Kulkarni","SH3","ME2-A"],["Mon","13:00","13:55","EC101","Basic Electronics","Dr. Aarav Deshmukh","LH01","EC1-A"],["Mon","13:00","14:55","ME151","Workshop Practice","Dr. Om Verma","ME-LAB2","ME1-B1"],["Mon","13:00","14:55","ME151","Workshop Practice","Dr. Ananya Deshmukh","ME-LAB3","ME1-B3"],["Mon","13:00","14:55","ME152","Mechanics Lab","Dr. Om Reddy","ME-LAB1","ME1-B2"],["Mon","14:00","14:55","CS104","Engineering Graphics","Dr. Kabir Nair","SH1","CS1-B"],["Mon","14:00","14:55","CS202","Database Systems","Dr. Diya Pillai","SH3","CS2-A"],["Mon","14:00","14:55","EC104","Engineering Graphics","Dr. Yash Verma","LH03","EC1-A"],["Mon","14:00","14:55","EC201","Signals & Systems","Dr. Aarav Deshmukh","LH09","EC2-B"],["Mon","14:00","14:55","ME203","Manufacturing Processes","Dr. Shreya Patil","LH06","ME2-A"],["Mon","14:00","14:55","ME205","Kinematics","Dr. Asha Kulkarni","LH10","ME2-B"],["Mon","15:00","15:55","CS101","Programming in C","Dr. Dev Deshmukh","LH07","CS1-B"],["Mon","15:00","16:55","CS151","Programming Lab","Dr. Sneha Menon","CS-LAB3","CS1-A3"],["Mon","15:00","16:55","CS251","Data Structures Lab","Dr. Aditi Rao","CS-LAB2","CS2-A2"],["Mon","15:00","16:55","CS252","Database Lab","Dr. Asha Khan","CS-LAB1","CS2-A3"],["Mon","15:00","16:55","EC251","Analog Lab","Dr. Yash Verma","EC-LAB3","EC2-B1"],["Mon","15:00","16:55","EC251","Analog Lab","Dr. Aarav Iyer","EC-LAB2","EC2-B3"],["Mon","15:00","15:55","ME102","Thermodynamics","Dr. Rohan Joshi","LH10","ME1-B"],["Mon","15:00","16:55","ME251","Fluids Lab","Dr. Om Verma","ME-LAB3","ME2-B2"],["Mon","15:00","16:55","ME252","Manufacturing Lab","Dr. Om Reddy","ME-LAB2","ME2-B3"],["Mon","16:00","16:55","ME101","Engineering Mechanics","Dr. Rahul Joshi","LH10","ME1-A"],["Tue","09:00","10:55","CS151","Programming Lab","Dr. Kabir Nair","CS-LAB3","CS1-A1"],["Tue","09:00","10:55","CS151","Programming Lab","Dr. Rahul Nair","CS-LAB2","CS1-A2"],["Tue","09:00","10:55","CS152","Digital Logic Lab","Dr. Asha Khan","CS-LAB1","CS1-B1"],["Tue","09:00","10:55","EC152","Circuits Lab","Dr. Yash Singh","EC-LAB2","EC1-A3"],["Tue","09:00","10:55","EC251","Analog Lab","Dr. Aarav Chavan","EC-LAB3","EC2-A2"],["Tue","09:00","09:55","ME104","Engineering Graphics","Dr. Shreya Patil","SH3","ME1-A"],["Tue","10:00","10:55","CS203","Operating Systems","Dr. Saanvi Gupta","LH08","CS2-A"],["Tue","10:00","10:55","CS205","Theory of Computation","Dr. Kavya Gupta","LH06","CS2-B"],["Tue","10:00","10:55","EC102","Circuit Theory","Dr. Saanvi Deshmukh","LH01","EC1-B"],["Tue","10:00","10:55","MA101","Engineering Mathematics I","Dr. Rahul Deshmukh","LH02","ME1-A"],["Tue","11:00","11:55","CS202","Database Systems","Dr. Diya Pillai","LH03","CS2-A"],["Tue","11:00","12:55","CS251","Data Structures Lab","Dr. Kabir Khan","CS-LAB1","CS2-B2"],["Tue","11:00","12:55","CS252","Database Lab","Dr. Saanvi Gupta","CS-LAB2","CS2-B1"],["Tue","11:00","12:55","CS252","Database Lab","Dr. Sneha Menon","CS-LAB3","CS2-B3"],["Tue","11:00","11:55","EC204","Microprocessors","Dr. Shreya Deshmukh","LH06","EC2-B"],["Tue","11:00","12:55","EC252","Microprocessor Lab","Dr. Isha Patil","EC-LAB1","EC2-A1"],["Tue","11:00","12:55","EC252","Microprocessor Lab","Dr. Kabir Reddy","EC-LAB3","EC2-A2"],["Tue","11:00","11:55","MA101","Engineering Mathematics I","Dr. Rahul Deshmukh","SH3","CS1-A"],["Tue","11:00","11:55","MA101","Engineering Mathematics I","Dr. Saanvi Sharma","LH07","EC1-A"],["Tue","11:00","11:55","ME103","Materials Science","Dr. Asha Kulkarni","LH04","ME1-A"],["Tue","11:00","11:55","ME203","Manufacturing Processes","Dr. Siddharth Mehta","LH02","ME2-B"],["Tue","11:00","11:55","ME205","Kinematics","Dr. Rohan Joshi","LH05","ME2-A"],["Tue","12:00","12:55","CS103","Discrete Structures","Dr. Diya Pillai","SH3","CS1-A"],["Tue","12:00","12:55","CS204","Computer Networks","Dr. Dev Deshmukh","LH09","CS2-A"],["Tue","12:00","12:55","EC102","Circuit Theory","Dr. Shreya Deshmukh","SH2","EC1-A"],["Tue","12:00","12:55","EC103","Electronic Devices","Dr. Kavya Joshi","SH1","EC1-B"],["Tue","12:00","12:55","MA101","Engineering Mathematics I","Dr. Arjun Kulkarni","LH07","ME1-B"],["Tue","12:00","12:55","ME202","Machine Design","Dr. Asha Kulkarni","LH10","ME2-A"],["Tue","13:00","14:55","CS151","Programming Lab","Dr. Diya Reddy","CS-LAB2","CS1-B3"],["Tue","13:00","14:55","CS152","Digital Logic Lab","Dr. Asha Deshmukh","CS-LAB3","CS1-B2"],["Tue","13:00","13:55","EC201","Signals & Systems","Dr. Aarav Deshmukh","SH2","EC2-B"],["Tue","13:00","14:55","ME151","Workshop Practice","Dr. Om Verma","ME-LAB3","ME1-A2"],["Tue","13:00","14:55","ME152","Mechanics Lab","Dr. Ananya Deshmukh","ME-LAB2","ME1-A1"],["Tue","13:00","14:55","ME152","Mechanics Lab","Dr. Om Reddy","ME-LAB1","ME1-A3"],["Tue","13:00","13:55","ME202","Machine Design","Dr. Pooja Chavan","SH1","ME2-B"],["Tue","14:00","14:55","CS101","Programming in C","Dr. Riya Reddy","LH05","CS1-A"],["Tue","14:00","14:55","EC101","Basic Electronics","Dr. Aarav Deshmukh","SH1","EC1-A"],["Tue","14:00","14:55","EC104","Engineering Graphics","Dr. Aarav Singh","LH03","EC1-B"],["Tue","14:00","14:55","ME104","Engineering Graphics","Dr. Pooja Chavan","LH09","ME1-B"],["Tue","15:00","15:55","CS201","Data Structures","Dr. Asha Deshmukh","LH10","CS2-B"],["Tue","15:00","16:55","CS251","Data Structures Lab","Dr. Aditi Rao","CS-LAB3","CS2-A1"],["Tue","15:00","15:55","EC101","Basic Electronics","Dr. Ananya Pillai","SH2","EC1-B"],["Tue","15:00","16:55","EC151","Electronics Lab","Dr. Aarav Chavan","EC-LAB3","EC1-A2"],["Tue","15:00","16:55","EC151","Electronics Lab","Dr. Aarav Iyer","EC-LAB2","EC1-A3"],["Tue","15:00","16:55","EC152","Circuits Lab","Dr. Isha Patil","EC-LAB1","EC1-A1"],["Tue","15:00","15:55","EC202","Analog Circuits","Dr. Aarav Singh","LH02","EC2-B"],["Tue","15:00","15:55","ME101","Engineering Mechanics","Dr. Rahul Joshi","SH3","ME1-A"],["Tue","15:00","16:55","ME151","Workshop Practice","Dr. Rahul Kulkarni","ME-LAB3","ME1-B2"],["Tue","16:00","16:55","EC204","Microprocessors","Dr. Ananya Pillai","LH07","EC2-A"],["Tue","16:00","16:55","EC205","Electromagnetics","Dr. Rohan Singh","SH2","EC2-B"],["Tue","16:00","16:55","ME102","Thermodynamics","Dr. Diya Kulkarni","LH04","ME1-A"],["Wed","09:00","09:55","EC102","Circuit Theory","Dr. Shreya Deshmukh","LH06","EC1-A"],["Wed","09:00","09:55","EC103","Electronic Devices","Dr. Kavya Joshi","LH03","EC1-B"],["Wed","09:00","09:55","EC201","Signals & Systems","Dr. Aarav Deshmukh","LH09","EC2-B"],["Wed","09:00","09:55","ME103","Materials Science","Dr. Siddharth Mehta","SH1","ME1-B"],["Wed","09:00","09:55","ME205","Kinematics","Dr. Rohan Joshi","LH08","ME2-A"],["Wed","10:00","10:55","CS101","Programming in C","Dr. Riya Reddy","LH09","CS1-A"],["Wed","10:00","10:55","EC101","Basic Electronics","Dr. Aarav Deshmukh","LH07","EC1-A"],["Wed","10:00","10:55","EC104","Engineering Graphics","Dr. Aarav Singh","LH04","EC1-B"],["Wed","10:00","10:55","EC201","Signals & Systems","Dr. Shreya Deshmukh","LH03","EC2-A"],["Wed","10:00","10:55","EC203","Digital Communication","Dr. Kavya Joshi","SH3","EC2-B"],["Wed","10:00","10:55","ME104","Engineering Graphics","Dr. Pooja Chavan","SH1","ME1-B"],["Wed","10:00","11:55","ME251","Fluids Lab","Dr. Siddharth Mehta","ME-LAB3","ME2-A1"],["Wed","10:00","11:55","ME251","Fluids Lab","Dr. Rahul Kulkarni","ME-LAB2","ME2-A3"],["Wed","10:00","11:55","ME252","Manufacturing Lab","Dr. Riya Deshmukh","ME-LAB1","ME2-A2"],["Wed","11:00","11:55","CS103","Discrete Structures","Dr. Diya Pillai","SH3","CS1-A"],["Wed","11:00","11:55","CS201","Data Structures","Dr. Kabir Khan","LH02","CS2-A"],["Wed","11:00","11:55","CS201","Data Structures","Dr. Asha Deshmukh","LH05","CS2-B"],["Wed","11:00","11:55","EC102","Circuit Theory","Dr. Saanvi Deshmukh","SH2","EC1-B"],["Wed","11:00","12:55","EC151","Electronics Lab","Dr. Aarav Singh","EC-LAB3","EC1-A1"],["Wed","11:00","12:55","EC152","Circuits Lab","Dr. Kabir Reddy","EC-LAB2","EC1-A2"],["Wed","11:00","11:55","EC204","Microprocessors","Dr. Ananya Pillai","LH01","EC2-A"],["Wed","11:00","11:55","EC204","Microprocessors","Dr. Shreya Deshmukh","SH1","EC2-B"],["Wed","11:00","11:55","MA101","Engineering Mathematics I","Dr. Arjun Kulkarni","LH06","CS1-B"],["Wed","11:00","11:55","ME101","Engineering Mechanics","Dr. Kunal Singh","LH07","ME1-B"],["Wed","11:00","11:55","ME202","Machine Design","Dr. Pooja Chavan","LH03","ME2-B"],["Wed","12:00","12:55","CS102","Digital Logic","Dr. Kabir Khan","LH05","CS1-A"],["Wed","12:00","12:55","CS203","Operating Systems","Dr. Kabir Nair","LH01","CS2-B"],["Wed","12:00","12:55","CS205","Theory of Computation","Dr. Arjun Mehta","SH3","CS2-A"],["Wed","12:00","12:55","EC205","Electromagnetics","Dr. Saanvi Deshmukh","LH04","EC2-A"],["Wed","12:00","12:55","ME204","Heat Transfer","Dr. Diya Kulkarni","LH03","ME2-B"],["Wed","13:00","13:55","CS104","Engineering Graphics","Dr. Kabir Nair","LH03","CS1-B"],["Wed","13:00","13:55","EC205","Electromagnetics","Dr. Rohan Singh","LH01","EC2-B"],["Wed","13:00","13:55","ME201","Fluid Mechanics","Dr. Diya Kulkarni","LH08","ME2-A"],["Wed","14:00","14:55","CS103","Discrete Structures","Dr. Aditi Rao","SH3","CS1-B"],["Wed","14:00","14:55","CS204","Computer Networks","Dr. Aditi Rao","SH2","CS2-B"],["Wed","14:00","14:55","EC202","Analog Circuits","Dr. Rohan Singh","LH06","EC2-A"],["Wed","14:00","14:55","EC202","Analog Circuits","Dr. Aarav Singh","LH02","EC2-B"],["Wed","14:00","14:55","MA101","Engineering Mathematics I","Dr. Rahul Deshmukh","LH05","CS1-A"],["Wed","14:00","14:55","ME202","Machine Design","Dr. Asha Kulkarni","LH07","ME2-A"],["Wed","15:00","15:55","CS102","Digital Logic","Dr. Aditi Rao","SH2","CS1-B"],["Wed","15:00","15:55","CS104","Engineering Graphics","Dr. Saanvi Gupta","SH3","CS1-A"],["Wed","15:00","16:55","EC151","Electronics Lab","Dr. Aarav Chavan","EC-LAB3","EC1-B1"],["Wed","15:00","15:55","EC203","Digital Communication","Dr. Yash Verma","LH05","EC2-A"],["Wed","15:00","15:55","MA101","Engineering Mathematics I","Dr. Rahul Deshmukh","SH1","ME1-A"],["Wed","16:00","16:55","CS101","Programming in C","Dr. Dev Deshmukh","LH08","CS1-B"],["Thu","09:00","09:55","CS203","Operating Systems","Dr. Saanvi Gupta","SH3","CS2-A"],["Thu","09:00","09:55","ME102","Thermodynamics","Dr. Rohan Joshi","LH04","ME1-B"],["Thu","10:00","10:55","CS103","Discrete Structures","Dr. Aditi Rao","LH09","CS1-B"],["Thu","10:00","10:55","CS202","Database Systems","Dr. Diya Pillai","LH02","CS2-A"],["Thu","10:00","10:55","CS205","Theory of Computation","Dr. Kavya Gupta","LH08","CS2-B"],["Thu","10:00","10:55","EC203","Digital Communication","Dr. Kavya Joshi","SH1","EC2-B"],["Thu","10:00","10:55","MA101","Engineering Mathematics I","Dr. Pooja Patil","LH10","EC1-B"],["Thu","10:00","10:55","MA101","Engineering Mathematics I","Dr. Rahul Deshmukh","LH04","ME1-A"],["Thu","10:00","10:55","MA101","Engineering Mathematics I","Dr. Arjun Kulkarni","LH01","ME1-B"],["Thu","10:00","10:55","ME201","Fluid Mechanics","Dr. Rahul Joshi","SH3","ME2-B"],["Thu","10:00","10:55","ME204","Heat Transfer","Dr. Kunal Singh","SH2","ME2-A"],["Thu","11:00","11:55","CS102","Digital Logic","Dr. Kabir Khan","LH08","CS1-A"],["Thu","11:00","11:55","CS204","Computer Networks","Dr. Dev Deshmukh","LH01","CS2-A"],["Thu","11:00","12:55","CS251","Data Structures Lab","Dr. Aditi Rao","CS-LAB3","CS2-B1"],["Thu","11:00","12:55","CS251","Data Structures Lab","Dr. Diya Pillai","CS-LAB1","CS2-B3"],["Thu","11:00","12:55","CS252","Database Lab","Dr. Rahul Nair","CS-LAB2","CS2-B2"],["Thu","11:00","11:55","EC103","Electronic Devices","Dr. Rohan Singh","SH1","EC1-A"],["Thu","11:00","11:55","EC103","Electronic Devices","Dr. Kavya Joshi","SH2","EC1-B"],["Thu","11:00","11:55","EC203","Digital Communication","Dr. Yash Verma","SH3","EC2-A"],["Thu","11:00","11:55","MA101","Engineering Mathematics I","Dr. Arjun Kulkarni","LH05","CS1-B"],["Thu","11:00","11:55","ME101","Engineering Mechanics","Dr. Rahul Joshi","LH03","ME1-A"],["Thu","11:00","11:55","ME101","Engineering Mechanics","Dr. Kunal Singh","LH09","ME1-B"],["Thu","11:00","11:55","ME203","Manufacturing Processes","Dr. Siddharth Mehta","LH02","ME2-B"],["Thu","11:00","11:55","ME205","Kinematics","Dr. Rohan Joshi","LH06","ME2-A"],["Thu","12:00","12:55","CS101","Programming in C","Dr. Dev Deshmukh","LH07","CS1-B"],["Thu","12:00","12:55","CS201","Data Structures","Dr. Kabir Khan","LH02","CS2-A"],["Thu","12:00","12:55","EC104","Engineering Graphics","Dr. Yash Verma","LH01","EC1-A"],["Thu","12:00","12:55","ME102","Thermodynamics","Dr. Diya Kulkarni","LH10","ME1-A"],["Thu","12:00","12:55","ME103","Materials Science","Dr. Siddharth Mehta","SH1","ME1-B"],["Thu","13:00","14:55","CS152","Digital Logic Lab","Dr. Asha Khan","CS-LAB3","CS1-A2"],["Thu","13:00","13:55","ME203","Manufacturing Processes","Dr. Shreya Patil","LH07","ME2-A"],["Thu","13:00","13:55","ME204","Heat Transfer","Dr. Diya Kulkarni","SH3","ME2-B"],["Thu","14:00","14:55","CS102","Digital Logic","Dr. Aditi Rao","SH2","CS1-B"],["Thu","14:00","14:55","CS201","Data Structures","Dr. Asha Deshmukh","SH1","CS2-B"],["Thu","14:00","14:55","ME104","Engineering Graphics","Dr. Shreya Patil","LH09","ME1-A"],["Thu","14:00","14:55","ME104","Engineering Graphics","Dr. Pooja Chavan","SH3","ME1-B"],["Thu","14:00","14:55","ME201","Fluid Mechanics","Dr. Diya Kulkarni","LH06","ME2-A"],["Thu","14:00","14:55","ME205","Kinematics","Dr. Asha Kulkarni","LH04","ME2-B"],["Thu","15:00","15:55","CS202","Database Systems","Dr. Riya Reddy","SH3","CS2-B"],["Thu","15:00","15:55","ME103","Materials Science","Dr. Asha Kulkarni","LH09","ME1-A"],["Thu","15:00","16:55","ME251","Fluids Lab","Dr. Shreya Patil","ME-LAB3","ME2-B1"],["Thu","15:00","16:55","ME251","Fluids Lab","Dr. Rahul Kulkarni","ME-LAB2","ME2-B3"],["Thu","15:00","16:55","ME252","Manufacturing Lab","Dr. Ananya Deshmukh","ME-LAB1","ME2-A1"],["Fri","09:00","10:55","CS152","Digital Logic Lab","Dr. Asha Deshmukh","CS-LAB3","CS1-A3"],["Fri","09:00","09:55","CS203","Operating Systems","Dr. Saanvi Gupta","SH3","CS2-A"],["Fri","09:00","09:55","EC203","Digital Communication","Dr. Yash Verma","LH08","EC2-A"],["Fri","09:00","10:55","EC252","Microprocessor Lab","Dr. Kabir Reddy","EC-LAB2","EC2-B2"],["Fri","09:00","10:55","EC252","Microprocessor Lab","Dr. Yash Singh","EC-LAB3","EC2-B3"],["Fri","09:00","09:55","ME104","Engineering Graphics","Dr. Shreya Patil","LH06","ME1-A"],["Fri","09:00","09:55","ME202","Machine Design","Dr. Pooja Chavan","SH1","ME2-B"],["Fri","10:00","10:55","CS204","Computer Networks","Dr. Dev Deshmukh","LH03","CS2-A"],["Fri","10:00","10:55","EC201","Signals & Systems","Dr. Shreya Deshmukh","LH01","EC2-A"],["Fri","10:00","10:55","ME103","Materials Science","Dr. Asha Kulkarni","LH02","ME1-A"],["Fri","10:00","11:55","ME152","Mechanics Lab","Dr. Riya Deshmukh","ME-LAB2","ME1-B1"],["Fri","10:00","11:55","ME152","Mechanics Lab","Dr. Rahul Joshi","ME-LAB3","ME1-B3"],["Fri","10:00","10:55","ME203","Manufacturing Processes","Dr. Shreya Patil","LH10","ME2-A"],["Fri","10:00","10:55","ME204","Heat Transfer","Dr. Diya Kulkarni","LH05","ME2-B"],["Fri","11:00","12:55","CS152","Digital Logic Lab","Dr. Diya Reddy","CS-LAB3","CS1-A1"],["Fri","11:00","12:55","CS152","Digital Logic Lab","Dr. Riya Reddy","CS-LAB2","CS1-B3"],["Fri","11:00","11:55","CS205","Theory of Computation","Dr. Arjun Mehta","SH3","CS2-A"],["Fri","11:00","11:55","EC101","Basic Electronics","Dr. Ananya Pillai","LH01","EC1-B"],["Fri","11:00","11:55","EC202","Analog Circuits","Dr. Rohan Singh","LH04","EC2-A"],["Fri","11:00","11:55","EC204","Microprocessors","Dr. Shreya Deshmukh","LH07","EC2-B"],["Fri","11:00","11:55","ME102","Thermodynamics","Dr. Diya Kulkarni","LH03","ME1-A"],["Fri","11:00","11:55","ME204","Heat Transfer","Dr. Kunal Singh","LH05","ME2-A"],["Fri","11:00","11:55","ME205","Kinematics","Dr. Asha Kulkarni","SH2","ME2-B"],["Fri","12:00","12:55","CS201","Data Structures","Dr. Kabir Khan","LH03","CS2-A"],["Fri","12:00","12:55","EC102","Circuit Theory","Dr. Shreya Deshmukh","SH1","EC1-A"],["Fri","12:00","12:55","MA101","Engineering Mathematics I","Dr. Pooja Patil","LH01","EC1-B"],["Fri","12:00","12:55","ME201","Fluid Mechanics","Dr. Rahul Joshi","LH02","ME2-B"],["Fri","12:00","12:55","ME202","Machine Design","Dr. Asha Kulkarni","LH10","ME2-A"],["Fri","13:00","13:55","CS202","Database Systems","Dr. Riya Reddy","SH3","CS2-B"],["Fri","13:00","14:55","EC251","Analog Lab","Dr. Kavya Joshi","EC-LAB3","EC2-A1"],["Fri","13:00","14:55","EC251","Analog Lab","Dr. Aarav Iyer","EC-LAB2","EC2-A3"],["Fri","14:00","14:55","CS104","Engineering Graphics","Dr. Kabir Nair","SH1","CS1-B"],["Fri","14:00","14:55","CS204","Computer Networks","Dr. Aditi Rao","LH03","CS2-B"],["Fri","14:00","15:55","CS252","Database Lab","Dr. Diya Reddy","CS-LAB1","CS2-A2"],["Fri","14:00","14:55","EC104","Engineering Graphics","Dr. Aarav Singh","SH2","EC1-B"],["Fri","14:00","14:55","MA101","Engineering Mathematics I","Dr. Saanvi Sharma","LH02","EC1-A"],["Fri","14:00","15:55","ME251","Fluids Lab","Dr. Om Verma","ME-LAB2","ME2-A2"],["Fri","14:00","15:55","ME252","Manufacturing Lab","Dr. Om Reddy","ME-LAB1","ME2-A3"],["Fri","14:00","15:55","ME252","Manufacturing Lab","Dr. Riya Deshmukh","ME-LAB3","ME2-B2"],["Fri","15:00","15:55","CS102","Digital Logic","Dr. Aditi Rao","SH3","CS1-B"],["Fri","15:00","16:55","EC151","Electronics Lab","Dr. Aarav Iyer","EC-LAB3","EC1-B2"],["Fri","15:00","16:55","EC152","Circuits Lab","Dr. Aarav Deshmukh","EC-LAB2","EC1-B3"],["Fri","16:00","16:55","CS103","Discrete Structures","Dr. Aditi Rao","SH3","CS1-B"],["Sat","09:00","09:55","CS103","Discrete Structures","Dr. Diya Pillai","LH01","CS1-A"],["Sat","09:00","09:55","EC104","Engineering Graphics","Dr. Yash Verma","LH10","EC1-A"],["Sat","09:00","09:55","EC202","Analog Circuits","Dr. Rohan Singh","LH06","EC2-A"],["Sat","10:00","10:55","CS104","Engineering Graphics","Dr. Saanvi Gupta","LH08","CS1-A"],["Sat","10:00","11:55","CS151","Programming Lab","Dr. Rahul Nair","CS-LAB3","CS1-B1"],["Sat","10:00","11:55","CS151","Programming Lab","Dr. Sneha Menon","CS-LAB2","CS1-B2"],["Sat","10:00","10:55","CS203","Operating Systems","Dr. Kabir Nair","SH3","CS2-B"],["Sat","10:00","10:55","EC103","Electronic Devices","Dr. Rohan Singh","LH04","EC1-A"],["Sat","10:00","10:55","EC201","Signals & Systems","Dr. Shreya Deshmukh","LH09","EC2-A"],["Sat","10:00","10:55","EC202","Analog Circuits","Dr. Aarav Singh","LH02","EC2-B"],["Sat","10:00","10:55","MA101","Engineering Mathematics I","Dr. Pooja Patil","LH10","EC1-B"],["Sat","10:00","10:55","ME101","Engineering Mechanics","Dr. Kunal Singh","SH2","ME1-B"],["Sat","10:00","11:55","ME151","Workshop Practice","Dr. Pooja Chavan","ME-LAB3","ME1-A1"],["Sat","10:00","11:55","ME151","Workshop Practice","Dr. Rahul Kulkarni","ME-LAB2","ME1-A3"],["Sat","10:00","11:55","ME152","Mechanics Lab","Dr. Riya Deshmukh","ME-LAB1","ME1-A2"],["Sat","10:00","10:55","ME201","Fluid Mechanics","Dr. Rahul Joshi","LH03","ME2-B"],["Sat","11:00","11:55","CS102","Digital Logic","Dr. Kabir Khan","LH03","CS1-A"],["Sat","11:00","11:55","CS202","Database Systems","Dr. Riya Reddy","LH09","CS2-B"],["Sat","11:00","11:55","EC205","Electromagnetics","Dr. Saanvi Deshmukh","LH02","EC2-A"],["Sat","11:00","11:55","EC205","Electromagnetics","Dr. Rohan Singh","LH04","EC2-B"],["Sat","11:00","11:55","ME102","Thermodynamics","Dr. Rohan Joshi","LH07","ME1-B"],["Sat","11:00","11:55","ME203","Manufacturing Processes","Dr. Siddharth Mehta","LH08","ME2-B"],["Sat","11:00","11:55","ME204","Heat Transfer","Dr. Kunal Singh","SH3","ME2-A"]];
+const E=[["2026-11-23","Mon","10:00\u201313:00","EC152","Circuits Lab",120,"SH1 (65), SH2 (55)",5],["2026-11-23","Mon","10:00\u201313:00","EC251","Analog Lab",120,"SH3 (65), LH01 (35), LH02 (20)",6],["2026-11-23","Mon","14:30\u201317:30","CS151","Programming Lab",120,"LH03 (35), LH04 (35), LH05 (35), LH06 (15)",7],["2026-11-23","Mon","14:30\u201317:30","CS202","Database Systems",120,"LH07 (35), LH08 (35), LH09 (35), LH10 (15)",7],["2026-11-23","Mon","14:30\u201317:30","ME103","Materials Science",120,"SH1 (65), SH2 (55)",5],["2026-11-23","Mon","14:30\u201317:30","ME205","Kinematics",120,"SH3 (65), LH01 (35), LH02 (20)",6],["2026-11-24","Tue","14:30\u201317:30","CS203","Operating Systems",120,"SH1 (65), SH2 (55)",5],["2026-11-25","Wed","10:00\u201313:00","CS101","Programming in C",120,"SH3 (65), LH01 (35), LH02 (20)",6],["2026-11-25","Wed","10:00\u201313:00","EC151","Electronics Lab",120,"LH03 (35), LH04 (35), LH05 (35), LH06 (15)",7],["2026-11-25","Wed","10:00\u201313:00","ME202","Machine Design",120,"SH1 (65), SH2 (55)",5],["2026-11-25","Wed","14:30\u201317:30","EC205","Electromagnetics",120,"SH3 (65), LH01 (35), LH02 (20)",6],["2026-11-25","Wed","14:30\u201317:30","ME151","Workshop Practice",120,"SH1 (65), SH2 (55)",5],["2026-11-26","Thu","14:30\u201317:30","CS204","Computer Networks",120,"SH1 (65), SH2 (55)",5],["2026-11-26","Thu","14:30\u201317:30","EC252","Microprocessor Lab",120,"SH3 (65), LH01 (35), LH02 (20)",6],["2026-11-27","Fri","14:30\u201317:30","MA101","Engineering Mathematics I",360,"SH1 (65), SH2 (65), SH3 (65), LH01 (35), LH02 (35), LH03 (35), LH04 (35), LH05 (25)",17],["2026-11-27","Fri","14:30\u201317:30","ME204","Heat Transfer",120,"LH06 (35), LH07 (35), LH08 (35), LH09 (15)",7],["2026-11-28","Sat","10:00\u201313:00","EC103","Electronic Devices",120,"LH03 (35), LH04 (35), LH05 (35), LH06 (15)",7],["2026-11-28","Sat","10:00\u201313:00","EC203","Digital Communication",120,"LH07 (35), LH08 (35), LH09 (35), LH10 (15)",7],["2026-11-28","Sat","10:00\u201313:00","ME104","Engineering Graphics",120,"SH1 (65), SH2 (55)",5],["2026-11-28","Sat","10:00\u201313:00","ME252","Manufacturing Lab",120,"SH3 (65), LH01 (35), LH02 (20)",6],["2026-11-28","Sat","14:30\u201317:30","CS252","Database Lab",120,"SH1 (65), SH2 (55)",5],["2026-11-30","Mon","10:00\u201313:00","CS152","Digital Logic Lab",120,"SH3 (65), LH01 (35), LH02 (20)",6],["2026-11-30","Mon","10:00\u201313:00","EC104","Engineering Graphics",120,"LH03 (35), LH04 (35), LH05 (35), LH06 (15)",7],["2026-11-30","Mon","10:00\u201313:00","OE-IOT","Open Elective: Internet of Things",120,"SH1 (65), SH2 (55)",5],["2026-11-30","Mon","14:30\u201317:30","OE-AI","Open Elective: Artificial Intelligence",120,"SH3 (65), LH01 (35), LH02 (20)",6],["2026-11-30","Mon","14:30\u201317:30","OE-ROB","Open Elective: Robotics",120,"SH1 (65), SH2 (55)",5],["2026-12-01","Tue","14:30\u201317:30","EC204","Microprocessors",120,"SH3 (65), LH01 (35), LH02 (20)",5],["2026-12-01","Tue","14:30\u201317:30","ME101","Engineering Mechanics",120,"SH1 (65), SH2 (55)",5],["2026-12-02","Wed","10:00\u201313:00","EC102","Circuit Theory",120,"SH3 (65), LH01 (35), LH02 (20)",6],["2026-12-02","Wed","10:00\u201313:00","ME251","Fluids Lab",120,"SH1 (65), SH2 (55)",5],["2026-12-02","Wed","14:30\u201317:30","CS103","Discrete Structures",120,"SH1 (65), SH2 (55)",5],["2026-12-02","Wed","14:30\u201317:30","CS205","Theory of Computation",120,"SH3 (65), LH01 (35), LH02 (20)",6],["2026-12-03","Thu","10:00\u201313:00","CS102","Digital Logic",120,"SH1 (65), SH2 (55)",5],["2026-12-03","Thu","14:30\u201317:30","EC202","Analog Circuits",120,"LH03 (35), LH04 (35), LH05 (35), LH06 (15)",7],["2026-12-03","Thu","14:30\u201317:30","ME152","Mechanics Lab",120,"SH1 (65), SH2 (55)",5],["2026-12-03","Thu","14:30\u201317:30","ME201","Fluid Mechanics",120,"SH3 (65), LH01 (35), LH02 (20)",6],["2026-12-04","Fri","14:30\u201317:30","CS201","Data Structures",120,"SH1 (65), SH2 (55)",5],["2026-12-04","Fri","14:30\u201317:30","EC101","Basic Electronics",120,"SH3 (65), LH01 (35), LH02 (20)",6],["2026-12-05","Sat","10:00\u201313:00","CS104","Engineering Graphics",120,"SH3 (65), LH01 (35), LH02 (20)",6],["2026-12-05","Sat","10:00\u201313:00","EC201","Signals & Systems",120,"LH03 (35), LH04 (35), LH05 (35), LH06 (15)",7],["2026-12-05","Sat","10:00\u201313:00","ME203","Manufacturing Processes",120,"SH1 (65), SH2 (55)",5],["2026-12-05","Sat","14:30\u201317:30","CS251","Data Structures Lab",120,"SH3 (65), LH01 (35), LH02 (20)",6],["2026-12-05","Sat","14:30\u201317:30","ME102","Thermodynamics",120,"SH1 (65), SH2 (55)",5]];
+const A={"subjects":[["CS101","Programming in C",94,64,59,1,4,"92.2%"],["CS102","Digital Logic",89,57,53,0,4,"93%"],["CS103","Discrete Structures",87,58,50,4,4,"86.2%"],["CS104","Engineering Graphics",85,56,51,3,2,"91.1%"],["CS151","Programming Lab",74,49,42,4,3,"85.7%"],["CS152","Digital Logic Lab",95,63,58,2,3,"92.1%"],["CS201","Data Structures",97,65,57,3,5,"87.7%"],["CS202","Database Systems",87,57,51,3,3,"89.5%"],["CS203","Operating Systems",86,57,54,1,2,"94.7%"],["CS204","Computer Networks",95,63,58,2,3,"92.1%"],["CS205","Theory of Computation",94,62,57,2,3,"91.9%"],["CS251","Data Structures Lab",94,63,55,4,4,"87.3%"],["CS252","Database Lab",93,63,58,2,3,"92.1%"],["EC101","Basic Electronics",92,63,58,2,3,"92.1%"],["EC102","Circuit Theory",93,64,60,0,4,"93.8%"],["EC103","Electronic Devices",87,58,51,3,4,"87.9%"],["EC104","Engineering Graphics",86,57,54,1,2,"94.7%"],["EC151","Electronics Lab",93,63,58,1,4,"92.1%"],["EC152","Circuits Lab",92,62,57,2,3,"91.9%"],["EC201","Signals & Systems",85,57,53,1,3,"93%"],["EC202","Analog Circuits",77,51,47,1,3,"92.2%"],["EC203","Digital Communication",97,63,55,4,4,"87.3%"],["EC204","Microprocessors",93,64,60,1,3,"93.8%"],["EC205","Electromagnetics",76,50,47,0,3,"94%"],["EC251","Analog Lab",92,60,55,4,1,"91.7%"],["EC252","Microprocessor Lab",92,60,57,1,2,"95%"],["MA101","Engineering Mathematics I",275,181,164,7,10,"90.6%"],["ME101","Engineering Mechanics",87,58,52,2,4,"89.7%"],["ME102","Thermodynamics",87,56,50,3,3,"89.3%"],["ME103","Materials Science",96,64,56,4,4,"87.5%"],["ME104","Engineering Graphics",96,65,56,4,5,"86.2%"],["ME151","Workshop Practice",74,50,43,5,2,"86%"],["ME152","Mechanics Lab",84,55,52,1,2,"94.5%"],["ME201","Fluid Mechanics",88,57,52,2,3,"91.2%"],["ME202","Machine Design",94,64,59,1,4,"92.2%"],["ME203","Manufacturing Processes",87,57,51,3,3,"89.5%"],["ME204","Heat Transfer",89,57,53,2,2,"93%"],["ME205","Kinematics",96,64,60,0,4,"93.8%"],["ME251","Fluids Lab",97,63,57,3,3,"90.5%"],["ME252","Manufacturing Lab",95,61,58,1,2,"95.1%"],["OE-AI","Open Elective: Artificial Intelligence",38,25,21,3,1,"84%"],["OE-IOT","Open Elective: Internet of Things",37,25,24,0,1,"96%"],["OE-ROB","Open Elective: Robotics",37,25,23,1,1,"92%"]],"rooms":[["SH3",130,31,44,"70.5%"],["CS-LAB3",25,22,44,"50%"],["EC-LAB3",25,22,44,"50%"],["ME-LAB3",25,20,44,"45.5%"],["EC-LAB2",25,18,44,"40.9%"],["SH2",130,17,44,"38.6%"],["CS-LAB2",25,16,44,"36.4%"],["LH03",70,16,44,"36.4%"],["ME-LAB2",25,16,44,"36.4%"],["SH1",130,16,44,"36.4%"],["LH01",70,14,44,"31.8%"],["LH02",70,14,44,"31.8%"],["LH10",70,14,44,"31.8%"],["LH08",70,13,44,"29.5%"],["ME-LAB1",25,12,44,"27.3%"],["LH04",70,11,44,"25%"],["LH06",70,11,44,"25%"],["LH07",70,11,44,"25%"],["LH09",70,11,44,"25%"],["CS-LAB1",25,10,44,"22.7%"],["LH05",70,10,44,"22.7%"],["EC-LAB1",25,8,44,"18.2%"]],"reasons":[["Power outage",28],["Department meeting",17],["Guest lecture clash",17],["Exam duty",15],["Faculty unwell",15],["Faculty leave",2]]};
+const DAYS=["Mon","Tue","Wed","Thu","Fri","Sat"];
+const DAYN={Mon:"Monday",Tue:"Tuesday",Wed:"Wednesday",Thu:"Thursday",Fri:"Friday",Sat:"Saturday"};
+const P=["09:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00"];
+const SATP=4;
+const esc=t=>String(t??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const dept=c=>c.startsWith("CS")?"cs":c.startsWith("EC")?"ec":c.startsWith("ME")?"me":"ma";
+const DEPTS=[["Computer science","--cs"],["Electronics","--ec"],["Mechanical","--me"],["Basic sciences and electives","--ma"]];
+const PAL=[["#2563eb","#fff"],["#0d9488","#fff"],["#f59e0b","#1f2937"],["#e11d48","#fff"],["#7c3aed","#fff"],["#0284c7","#fff"],["#ea580c","#fff"],["#4f46e5","#fff"]];
+
+/* inputs */
+const IN=[["Timeslots","Teaching periods of the week",["Mon","09:00–09:55"],44],
+["Rooms","Code, capacity, facilities",["LH01","Lecture Hall 1","70 seats","projector"],22],
+["Faculty","Weekly and daily limits, unavailable and \"prefer not\" times",["CSE01","Dr. Riya Reddy","max 18 / week, 5 / day","prefer not Fri 16:00"],45],
+["Divisions & batches","Size, parent division, lunch window, days off",["CS1-A1","CSE Year 1 Batch A1","20 students","batch of CS1-A"],48],
+["Subjects","Required hours, syllabus topics, who can teach",["CS101","Programming in C","36 hours","teachers CSE01; CSE11"],43],
+["Classes (sections)","Subject + teacher + division or batch, periods per week, lab length",["CS101-CS1-A","CS101","Dr. Riya Reddy","CS1-A","3 a week"],135],
+["Students","Roll number, division or batch",["26CS1A001","CS1-A1"],720],
+["Elective choices","Which student takes which elective",["26CS2A001","OE-ROB"],360],
+["Calendar","Holidays, events, make-up days",["15 Aug 2026","Independence Day","holiday"],7]];
+document.getElementById("inputs").innerHTML=IN.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td><code>${r[2].map(esc).join(" · ")}</code></td><td class="n">${r[3]}</td></tr>`).join("");
+
+/* timetable grid */
+const sel=document.getElementById("view"),grid=document.getElementById("grid");
+const LISTS={d:[...new Set(S.map(r=>r[7]).filter(g=>/^[A-Z]+\d-[A-Z]$/.test(g)))].sort(),f:[...new Set(S.map(r=>r[5]))].sort(),r:[...new Set(S.map(r=>r[6]))].sort()};
+let kind="d";
+const pick=(k,x)=>k==="d"?S.filter(r=>r[7]===x||(r[7].startsWith(x)&&/^\d$/.test(r[7].slice(x.length)))):k==="f"?S.filter(r=>r[5]===x):S.filter(r=>r[6]===x);
+const span=(a,b)=>Math.round((parseInt(b)*60+parseInt(b.slice(3))+5-(parseInt(a)*60+parseInt(a.slice(3))))/60);
+function setKind(k,x){kind=k;
+  document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.k===k)));
+  sel.innerHTML=LISTS[k].map(v=>`<option>${esc(v)}</option>`).join("");
+  sel.value=x&&LISTS[k].includes(x)?x:LISTS[k][0];draw()}
+function draw(slow){
+  const x=sel.value,rows=pick(kind,x);
+  const cs=[...new Set(rows.map(r=>r[3]))].sort(),col=c=>PAL[cs.indexOf(c)%PAL.length];
+  let h=`<div></div>`+DAYS.map((d,j)=>`<div class="hd" style="grid-column:${j+2}">${DAYN[d]}</div>`).join("");
+  P.forEach((t,i)=>{h+=`<div class="tm" style="grid-row:${i+2};grid-column:1">${t}</div>`;
+    DAYS.forEach((d,j)=>{h+=`<div class="${d==="Sat"&&i>=SATP?"off":"cell"}" style="grid-row:${i+2};grid-column:${j+2}"></div>`})});
+  const g={};rows.forEach(r=>{(g[r[0]+" "+r[1]]??=[]).push(r)});
+  let bi=0;const blocks=Object.values(g).sort((a,b)=>DAYS.indexOf(a[0][0])-DAYS.indexOf(b[0][0])||a[0][1].localeCompare(b[0][1]));
+  blocks.forEach(list=>{
+    const r0=list[0],n=Math.max(...list.map(r=>span(r[1],r[2])));
+    list.sort((a,b)=>a[7].localeCompare(b[7]));
+    const its=list.map(r=>{const[bg,fg]=col(r[3]);
+      const who=kind==="f"?`${esc(r[7])} · ${esc(r[6])}`:kind==="r"?`${esc(r[7])} · ${esc(r[5])}`:`${r[7]!==x?esc(r[7])+" · ":""}${esc(r[6])}<br>${esc(r[5])}`;
+      return `<div class="it" style="background:${bg};color:${fg}"><b>${esc(r[3])}</b> ${esc(r[4])}<br>${who}</div>`}).join("");
+    h+=`<div class="blk${M?" pop":""}" style="--pd:${(bi++)*(slow?.12:.015)}s;grid-row:${P.indexOf(r0[1])+2}/span ${n};grid-column:${DAYS.indexOf(r0[0])+2}">${its}</div>`});
+  grid.innerHTML=h;
+  grid.setAttribute("aria-label",`Weekly timetable for ${x}: ${rows.length} sessions`);
+  const nm={};rows.forEach(r=>nm[r[3]]=r[4]);
+  document.getElementById("key").innerHTML=cs.map(c=>`<span style="--c:${col(c)[0]}"><b>${esc(c)}</b> ${esc(nm[c])}</span>`).join("")+`<span style="--c:var(--bg3)">No classes</span>`;
+}
+document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>setKind(b.dataset.k)));
+sel.addEventListener("change",()=>draw());
+setKind("d","CS2-A");
+const gen=document.getElementById("gen"),genst=document.getElementById("genst");
+gen.addEventListener("click",()=>{const n=pick(kind,sel.value).length;draw(true);genst.textContent=`Placing ${n} sessions…`;
+  setTimeout(()=>genst.textContent=`${n} sessions placed · 0 clashes`,M?Math.min(4000,grid.querySelectorAll(".blk").length*120+500):0)});
+
+/* term bar */
+const T=[["Delivered",2346,"var(--ec)"],["Cancelled without make-up",94,"var(--ma)"],["Not marked yet",136,"var(--me)"],["Still to come",1306,"var(--bg3)"]];
+const tot=T.reduce((a,b)=>a+b[1],0),bar=document.getElementById("bar");
+bar.innerHTML=T.map(t=>`<div style="width:${t[1]/tot*100}%;background:${t[2]}"></div>`).join("");
+bar.setAttribute("aria-label",T.map(t=>`${t[0]} ${t[1]}`).join(", "));
+document.getElementById("legend").innerHTML=T.map(t=>`<span style="--c:${t[2]}"><b>${t[1].toLocaleString("en-IN")}</b> ${t[0].toLowerCase()}</span>`).join("")+`<span class="note">of ${tot.toLocaleString("en-IN")} lectures in the term</span>`;
+
+/* subjects */
+const pct=s=>parseFloat(s);
+const SUB=[...A.subjects].sort((a,b)=>pct(a[7])-pct(b[7]));
+let all=false;const subj=document.getElementById("subj"),more=document.getElementById("more");
+const drawSub=()=>{subj.innerHTML=(all?SUB:SUB.slice(0,8)).map(r=>`<tr><td><b>${esc(r[0])}</b> ${esc(r[1])}</td><td class="n">${r[2]}</td><td class="n">${r[3]}</td><td class="n">${r[4]}</td><td class="n">${r[5]}</td><td class="n">${r[6]}</td><td class="n${pct(r[7])<90?" low":""}">${esc(r[7])}</td></tr>`).join("");more.textContent=all?"Show the 8 lowest only":`Show all ${SUB.length} subjects`};
+more.addEventListener("click",()=>{all=!all;drawSub()});drawSub();
+
+/* bars */
+const bars=(id,rows,max,fmt,c)=>document.getElementById(id).innerHTML=rows.map(r=>`<div class="br"><span>${esc(r[0])}</span><div class="t"><div style="width:${r[1]/max*100}%;--c:${c}"></div></div><span class="v">${fmt(r)}</span></div>`).join("");
+const RS=A.reasons;bars("reasons",RS,Math.max(...RS.map(r=>r[1])),r=>r[1],"var(--ma)");
+const RM=[...A.rooms].sort((a,b)=>pct(b[4])-pct(a[4])).map(r=>[r[0],pct(r[4]),r[4]]);bars("rooms",RM,100,r=>esc(r[2]),"var(--ec)");
+
+/* exams */
+const ses=[...new Set(E.map(e=>e[2]))].sort(),dates=[...new Set(E.map(e=>e[0]))].sort();
+const fmt=d=>{const[y,m,dd]=d.split("-").map(Number);return new Date(y,m-1,dd).toLocaleDateString("en-IN",{day:"numeric",month:"short"})};
+let x=`<div class="hd">Date</div>`+ses.map(s=>`<div class="hd">${esc(s)}</div>`).join("");
+dates.forEach(d=>{const day=E.find(e=>e[0]===d)[1];
+  x+=`<div class="d"><b>${fmt(d)}</b>${esc(day)}</div>`+ses.map(s=>`<div class="s">${E.filter(e=>e[0]===d&&e[2]===s).map(e=>`<span class="chip ${dept(e[3])}" title="${esc(e[4])}: ${e[5]} students, ${esc(e[6])}"><b>${esc(e[3])}</b> ${e[5]}</span>`).join("")}</div>`).join("")});
+document.getElementById("ex").innerHTML=x;
+/* motion */
+const prog=document.getElementById("prog");
+addEventListener("scroll",()=>{const h=document.documentElement;prog.style.transform=`scaleX(${h.scrollTop/(h.scrollHeight-h.clientHeight||1)})`},{passive:true});
+const links=[...document.querySelectorAll(".snav a")],nav=document.querySelector(".snav");
+const so=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;
+  links.forEach(a=>{const on=a.getAttribute("href")==="#"+e.target.id;a.setAttribute("aria-current",String(on));
+    if(on)nav.scrollTo({left:a.offsetLeft-nav.clientWidth/2+a.offsetWidth/2,behavior:M?"smooth":"auto"})})}),{rootMargin:"-45% 0px -50% 0px"});
+document.querySelectorAll("section[id]").forEach(s=>so.observe(s));
+if(M){
+  document.documentElement.classList.add("anim");
+  const sel2="section h2,section .lead,.flow li,.case,.panel,.fig,.plan li,.mv div,.ttbox,.stack,.bar,.bars,.ex,.out li,.views button";
+  const els=[...document.querySelectorAll(sel2)];
+  els.forEach(el=>{const sib=[...el.parentElement.children].filter(c=>c.matches(sel2));el.style.setProperty("--dl",Math.min(sib.indexOf(el),8)*0.09+"s");el.classList.add("rv")});
+  const count=b=>{const s=b.textContent,m=s.match(/\d[\d ,.]*\d|\d/);if(!m)return;const raw=m[0],v=parseFloat(raw.replace(/[ ,]/g,""));if(!(v>1))return;
+    const dec=(raw.split(".")[1]||"").length,sp=/ /.test(raw),t0=performance.now();
+    const f=p=>{let n=(v*p).toFixed(dec);if(sp)n=n.replace(/\B(?=(\d{3})+(?!\d))/g," ");return s.replace(raw,n)};
+    const step=now=>{const p=Math.min(1,(now-t0)/1200),e=1-Math.pow(1-p,3);b.textContent=f(e);if(p<1)requestAnimationFrame(step);else b.textContent=s};requestAnimationFrame(step)};
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;e.target.classList.add("in");io.unobserve(e.target);
+    e.target.querySelectorAll(":scope > b").forEach(count);
+    if(e.target.classList.contains("ttbox"))draw(true)}),{threshold:.15});
+  els.forEach(el=>io.observe(el));
+}
+
+document.getElementById("exkey").innerHTML=DEPTS.map(d=>`<span style="--c:var(${d[1]})">${d[0]}</span>`).join("")+`<span class="note">Each chip: paper code and number of students</span>`;
+}
+</script>
+</body>
+</html>
